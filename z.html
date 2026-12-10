@@ -28,6 +28,8 @@
   #env { margin-top: auto; width: 100%; font-size: 22px; font-weight: 700; padding: 18px; border: 0; border-radius: 16px;
          background: #6ee7a8; color: #0f3d56; }
   #env:disabled { opacity: .45; }
+  details { margin-top: 16px; } summary { font-size: 15px; opacity: .85; cursor: pointer; }
+  input.txt { font-size: 18px; }
   .msg { text-align: center; margin: 12px 0; min-height: 20px; font-size: 16px; }
   .hecho { text-align: center; margin: auto 0; }
   .hecho div { font-size: 80px; }
@@ -51,6 +53,15 @@
   <input type="text" id="imp" inputmode="decimal" placeholder="0">
   <label class="t" for="ing">Ingreso en banco · efectivo (si hay)</label>
   <input type="text" id="ing" inputmode="decimal" placeholder="0">
+  <details id="otros">
+    <summary>＋ Otros (salida de caja, ingreso de cheques)</summary>
+    <label class="t" for="som">Salida de caja · efectivo</label>
+    <input type="text" id="som" inputmode="decimal" placeholder="0">
+    <label class="t" for="lib">Motivo de la salida</label>
+    <input type="text" id="lib" class="txt" placeholder="Ej.: compra material">
+    <label class="t" for="vch">Ingreso en banco · cheques</label>
+    <input type="text" id="vch" inputmode="decimal" placeholder="0">
+  </details>
   <div class="msg" id="msg"></div>
   <button id="env" disabled>Enviar</button>
 </div>
@@ -74,12 +85,11 @@ function pintar() {
 document.querySelectorAll('#tiendas button').forEach(b => b.addEventListener('click', () => { codigo = b.dataset.t; pintar(); }));
 
 function listo() {
-  const algo = imagen || $('imp').value.trim() || $('ing').value.trim();
+  const algo = imagen || ['imp','ing','som','vch'].some(i => $(i).value.trim());
   $('env').disabled = !(codigo && algo);
   $('env').textContent = codigo ? 'Enviar · ' + T[codigo] : 'Enviar';
 }
-$('imp').addEventListener('input', listo);
-$('ing').addEventListener('input', listo);
+['imp','ing','som','lib','vch'].forEach(i => $(i).addEventListener('input', listo));
 
 function elegida(e) {
   const f = e.target.files[0];
@@ -107,7 +117,7 @@ $('env').addEventListener('click', async () => {
   $('env').disabled = true;
   $('msg').textContent = 'Enviando…';
   try {
-    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ codigo, imagen, importe: $('imp').value.trim(), ingreso: $('ing').value.trim() }) });
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ codigo, imagen, importe: $('imp').value.trim(), ingreso: $('ing').value.trim(), sommes: $('som').value.trim(), libelle: $('lib').value.trim(), versementCheque: $('vch').value.trim() }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'error');
     $('hechoTxt').textContent = 'Enviado · ' + T[codigo];
