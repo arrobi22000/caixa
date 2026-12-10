@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Caja Z</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #0f3d56; color: #fff;
+         min-height: 100vh; display: flex; flex-direction: column; padding: 24px 20px; }
+  h1 { font-size: 15px; font-weight: 500; opacity: .75; margin: 0; }
+  h2 { font-size: 26px; margin: 4px 0 28px; }
+  .foto { display: block; width: 100%; height: 190px; border: 3px dashed rgba(255,255,255,.5); border-radius: 18px;
+          background: rgba(255,255,255,.08) center/cover no-repeat; text-align: center; font-size: 22px; font-weight: 600;
+          display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .foto.ok { border-style: solid; border-color: #6ee7a8; }
+  .foto.ok span { background: rgba(0,0,0,.55); padding: 6px 14px; border-radius: 10px; font-size: 16px; }
+  input[type=file] { display: none; }
+  label.gal { display: block; text-align: center; margin-top: 12px; font-size: 16px; text-decoration: underline; opacity: .85; cursor: pointer; }
+  label.t { display: block; margin: 26px 0 8px; font-size: 16px; opacity: .85; }
+  input[type=text] { width: 100%; font-size: 30px; padding: 14px 16px; border-radius: 14px; border: 0; color: #0f3d56; }
+  button { margin-top: auto; width: 100%; font-size: 22px; font-weight: 700; padding: 20px; border: 0; border-radius: 16px;
+           background: #6ee7a8; color: #0f3d56; }
+  button:disabled { opacity: .45; }
+  .msg { text-align: center; margin-top: 14px; min-height: 22px; font-size: 16px; }
+  .elegir a { display: block; background: rgba(255,255,255,.12); color: #fff; text-decoration: none; padding: 20px;
+              border-radius: 14px; margin-bottom: 12px; font-size: 20px; }
+  .hecho { text-align: center; margin: auto 0; }
+  .hecho div { font-size: 80px; }
+</style>
+</head>
+<body>
+<div id="elegir" style="display:none">
+  <h1>Caja Z</h1>
+  <h2>¿Qué tienda?</h2>
+  <div class="elegir" id="lista"></div>
+</div>
+<div id="form" style="display:none;flex-direction:column;flex:1">
+  <h1>Cierre de caja</h1>
+  <h2 id="nombre"></h2>
+  <label class="foto" id="zona" for="cam"><span id="txt">📷 Foto del Z</span></label>
+  <input type="file" id="cam" accept="image/*" capture="environment">
+  <input type="file" id="gal" accept="image/*">
+  <label class="gal" for="gal">🖼️ Elegir de la galería</label>
+  <label class="t" for="imp">Importe aparte (si hay)</label>
+  <input type="text" id="imp" inputmode="decimal" placeholder="0">
+  <div class="msg" id="msg"></div>
+  <button id="env" disabled>Enviar</button>
+</div>
+<div class="hecho" id="hecho" style="display:none">
+  <div>✅</div><h2>Enviado</h2><p>Gracias. Ya puedes cerrar.</p>
+</div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwMtbLPx3MKd0IpNol6MpinsoZLbHE9SOOnnhvSN8HX7JgJ3V3gHZJ4suRK-siiKWDlJw/exec';
+const T = { b: 'Boutique de la Plage', c: 'Comptoir des Océans', h: 'Hondartza' };
+const $ = id => document.getElementById(id);
+const codigo = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
+let imagen = null;
+
+if (!T[codigo]) {
+  $('elegir').style.display = 'block';
+  $('lista').innerHTML = Object.entries(T).map(([k, v]) => `<a href="?t=${k}">${v}</a>`).join('');
+} else {
+  document.title = 'Caja Z · ' + T[codigo];
+  $('nombre').textContent = T[codigo];
+  $('form').style.display = 'flex';
+}
+
+function listo() { $('env').disabled = !(imagen || $('imp').value.trim()); }
+$('imp').addEventListener('input', listo);
+
+function elegida(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('txt').textContent = 'Preparando…';
+  const img = new Image();
+  img.onload = () => {
+    const max = 1800, k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    imagen = c.toDataURL('image/jpeg', 0.82);
+    $('zona').style.backgroundImage = `url(${imagen})`;
+    $('zona').classList.add('ok');
+    $('txt').textContent = '✓ Foto lista · tocar para repetir';
+    listo();
+  };
+  img.src = URL.createObjectURL(f);
+}
+$('cam').addEventListener('change', elegida);
+$('gal').addEventListener('change', elegida);
+
+$('env').addEventListener('click', async () => {
+  $('env').disabled = true;
+  $('msg').textContent = 'Enviando…';
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ codigo, imagen, importe: $('imp').value.trim() }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'error');
+    $('form').style.display = 'none';
+    $('hecho').style.display = 'block';
+  } catch (err) {
+    $('msg').textContent = '⚠️ No se ha enviado (' + err.message + '). Vuelve a intentarlo.';
+    $('env').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
