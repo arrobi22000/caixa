@@ -18,12 +18,12 @@
   .foto.ok span { background: rgba(0,0,0,.55); padding: 6px 14px; border-radius: 10px; font-size: 16px; }
   input[type=file] { display: none; }
   label.gal { display: block; text-align: center; margin-top: 12px; font-size: 16px; text-decoration: underline; opacity: .85; cursor: pointer; }
-  label.t { display: block; margin: 26px 0 8px; font-size: 16px; opacity: .85; }
-  input[type=text] { width: 100%; font-size: 30px; padding: 14px 16px; border-radius: 14px; border: 0; color: #0f3d56; }
+  label.t { display: block; margin: 20px 0 8px; font-size: 16px; opacity: .85; }
+  input[type=text] { width: 100%; font-size: 28px; padding: 12px 16px; border-radius: 14px; border: 0; color: #0f3d56; }
   button { margin-top: auto; width: 100%; font-size: 22px; font-weight: 700; padding: 20px; border: 0; border-radius: 16px;
            background: #6ee7a8; color: #0f3d56; }
   button:disabled { opacity: .45; }
-  .msg { text-align: center; margin-top: 14px; min-height: 22px; font-size: 16px; }
+  .msg { text-align: center; margin: 14px 0; min-height: 22px; font-size: 16px; }
   .elegir a { display: block; background: rgba(255,255,255,.12); color: #fff; text-decoration: none; padding: 20px;
               border-radius: 14px; margin-bottom: 12px; font-size: 20px; }
   .hecho { text-align: center; margin: auto 0; }
@@ -45,6 +45,8 @@
   <label class="gal" for="gal">🖼️ Elegir de la galería</label>
   <label class="t" for="imp">Importe aparte (si hay)</label>
   <input type="text" id="imp" inputmode="decimal" placeholder="0">
+  <label class="t" for="ing">Ingreso en banco · efectivo (si hay)</label>
+  <input type="text" id="ing" inputmode="decimal" placeholder="0">
   <div class="msg" id="msg"></div>
   <button id="env" disabled>Enviar</button>
 </div>
@@ -67,8 +69,9 @@ if (!T[codigo]) {
   $('form').style.display = 'flex';
 }
 
-function listo() { $('env').disabled = !(imagen || $('imp').value.trim()); }
+function listo() { $('env').disabled = !(imagen || $('imp').value.trim() || $('ing').value.trim()); }
 $('imp').addEventListener('input', listo);
+$('ing').addEventListener('input', listo);
 
 function elegida(e) {
   const f = e.target.files[0];
@@ -95,7 +98,7 @@ $('env').addEventListener('click', async () => {
   $('env').disabled = true;
   $('msg').textContent = 'Enviando…';
   try {
-    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ codigo, imagen, importe: $('imp').value.trim() }) });
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ codigo, imagen, importe: $('imp').value.trim(), ingreso: $('ing').value.trim() }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'error');
     $('form').style.display = 'none';
