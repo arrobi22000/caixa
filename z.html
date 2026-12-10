@@ -4,46 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caja Z">
 <title>Caja Z</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #0f3d56; color: #fff;
-         min-height: 100vh; display: flex; flex-direction: column; padding: 24px 20px; }
-  h1 { font-size: 15px; font-weight: 500; opacity: .75; margin: 0; }
-  h2 { font-size: 26px; margin: 4px 0 28px; }
-  .foto { display: block; width: 100%; height: 190px; border: 3px dashed rgba(255,255,255,.5); border-radius: 18px;
+         min-height: 100vh; display: flex; flex-direction: column; padding: 22px 18px; }
+  h1 { font-size: 15px; font-weight: 500; opacity: .75; margin: 0 0 12px; }
+  .tiendas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+  .tiendas button { margin: 0; padding: 14px 6px; font-size: 15px; font-weight: 600; border-radius: 12px;
+                    background: rgba(255,255,255,.12); color: #fff; border: 2px solid transparent; }
+  .tiendas button.sel { background: #fff; color: #0f3d56; border-color: #6ee7a8; }
+  .aviso { font-size: 14px; color: #ffd27a; margin: -8px 0 14px; min-height: 18px; }
+  .foto { width: 100%; height: 170px; border: 3px dashed rgba(255,255,255,.5); border-radius: 18px;
           background: rgba(255,255,255,.08) center/cover no-repeat; text-align: center; font-size: 22px; font-weight: 600;
           display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .foto.ok { border-style: solid; border-color: #6ee7a8; }
   .foto.ok span { background: rgba(0,0,0,.55); padding: 6px 14px; border-radius: 10px; font-size: 16px; }
   input[type=file] { display: none; }
-  label.gal { display: block; text-align: center; margin-top: 12px; font-size: 16px; text-decoration: underline; opacity: .85; cursor: pointer; }
-  label.t { display: block; margin: 20px 0 8px; font-size: 16px; opacity: .85; }
-  input[type=text] { width: 100%; font-size: 28px; padding: 12px 16px; border-radius: 14px; border: 0; color: #0f3d56; }
-  button { margin-top: auto; width: 100%; font-size: 22px; font-weight: 700; padding: 20px; border: 0; border-radius: 16px;
-           background: #6ee7a8; color: #0f3d56; }
-  button:disabled { opacity: .45; }
-  .msg { text-align: center; margin: 14px 0; min-height: 22px; font-size: 16px; }
-  .elegir a { display: block; background: rgba(255,255,255,.12); color: #fff; text-decoration: none; padding: 20px;
-              border-radius: 14px; margin-bottom: 12px; font-size: 20px; }
+  label.gal { display: block; text-align: center; margin-top: 10px; font-size: 16px; text-decoration: underline; opacity: .85; cursor: pointer; }
+  label.t { display: block; margin: 16px 0 6px; font-size: 15px; opacity: .85; }
+  input[type=text] { width: 100%; font-size: 26px; padding: 11px 14px; border-radius: 14px; border: 0; color: #0f3d56; }
+  #env { margin-top: auto; width: 100%; font-size: 22px; font-weight: 700; padding: 18px; border: 0; border-radius: 16px;
+         background: #6ee7a8; color: #0f3d56; }
+  #env:disabled { opacity: .45; }
+  .msg { text-align: center; margin: 12px 0; min-height: 20px; font-size: 16px; }
   .hecho { text-align: center; margin: auto 0; }
   .hecho div { font-size: 80px; }
+  .hecho button { margin-top: 20px; padding: 14px 22px; font-size: 17px; border-radius: 12px; border: 0; background: rgba(255,255,255,.15); color: #fff; }
 </style>
 </head>
 <body>
-<div id="elegir" style="display:none">
-  <h1>Caja Z</h1>
-  <h2>¿Qué tienda?</h2>
-  <div class="elegir" id="lista"></div>
-</div>
-<div id="form" style="display:none;flex-direction:column;flex:1">
-  <h1>Cierre de caja</h1>
-  <h2 id="nombre"></h2>
+<div id="form" style="display:flex;flex-direction:column;flex:1">
+  <h1>Cierre de caja · elige la tienda</h1>
+  <div class="tiendas" id="tiendas">
+    <button data-t="b">Boutique</button>
+    <button data-t="c">Comptoir</button>
+    <button data-t="h">Hondartza</button>
+  </div>
+  <div class="aviso" id="aviso"></div>
   <label class="foto" id="zona" for="cam"><span id="txt">📷 Foto del Z</span></label>
   <input type="file" id="cam" accept="image/*" capture="environment">
   <input type="file" id="gal" accept="image/*">
   <label class="gal" for="gal">🖼️ Elegir de la galería</label>
-  <label class="t" for="imp">Importe aparte (si hay)</label>
+  <label class="t" for="imp">Yokii / importe aparte (si hay)</label>
   <input type="text" id="imp" inputmode="decimal" placeholder="0">
   <label class="t" for="ing">Ingreso en banco · efectivo (si hay)</label>
   <input type="text" id="ing" inputmode="decimal" placeholder="0">
@@ -51,25 +55,29 @@
   <button id="env" disabled>Enviar</button>
 </div>
 <div class="hecho" id="hecho" style="display:none">
-  <div>✅</div><h2>Enviado</h2><p>Gracias. Ya puedes cerrar.</p>
+  <div>✅</div><h2 id="hechoTxt">Enviado</h2><p>Gracias. Ya puedes cerrar.</p>
+  <button onclick="location.reload()">Enviar otro</button>
 </div>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwMtbLPx3MKd0IpNol6MpinsoZLbHE9SOOnnhvSN8HX7JgJ3V3gHZJ4suRK-siiKWDlJw/exec';
 const T = { b: 'Boutique de la Plage', c: 'Comptoir des Océans', h: 'Hondartza' };
 const $ = id => document.getElementById(id);
-const codigo = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
+let codigo = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
+if (!T[codigo]) codigo = '';
 let imagen = null;
 
-if (!T[codigo]) {
-  $('elegir').style.display = 'block';
-  $('lista').innerHTML = Object.entries(T).map(([k, v]) => `<a href="?t=${k}">${v}</a>`).join('');
-} else {
-  document.title = 'Caja Z · ' + T[codigo];
-  $('nombre').textContent = T[codigo];
-  $('form').style.display = 'flex';
+function pintar() {
+  document.querySelectorAll('#tiendas button').forEach(b => b.classList.toggle('sel', b.dataset.t === codigo));
+  $('aviso').textContent = codigo ? '' : 'Elige primero la tienda';
+  listo();
 }
+document.querySelectorAll('#tiendas button').forEach(b => b.addEventListener('click', () => { codigo = b.dataset.t; pintar(); }));
 
-function listo() { $('env').disabled = !(imagen || $('imp').value.trim() || $('ing').value.trim()); }
+function listo() {
+  const algo = imagen || $('imp').value.trim() || $('ing').value.trim();
+  $('env').disabled = !(codigo && algo);
+  $('env').textContent = codigo ? 'Enviar · ' + T[codigo] : 'Enviar';
+}
 $('imp').addEventListener('input', listo);
 $('ing').addEventListener('input', listo);
 
@@ -95,12 +103,14 @@ $('cam').addEventListener('change', elegida);
 $('gal').addEventListener('change', elegida);
 
 $('env').addEventListener('click', async () => {
+  if (!codigo) return;
   $('env').disabled = true;
   $('msg').textContent = 'Enviando…';
   try {
     const r = await fetch(API, { method: 'POST', body: JSON.stringify({ codigo, imagen, importe: $('imp').value.trim(), ingreso: $('ing').value.trim() }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'error');
+    $('hechoTxt').textContent = 'Enviado · ' + T[codigo];
     $('form').style.display = 'none';
     $('hecho').style.display = 'block';
   } catch (err) {
@@ -108,6 +118,7 @@ $('env').addEventListener('click', async () => {
     $('env').disabled = false;
   }
 });
+pintar();
 </script>
 </body>
 </html>
