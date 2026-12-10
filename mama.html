@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caja Boutique">
+<title>Caja Boutique</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #0f3d56; color: #fff;
+         min-height: 100vh; display: flex; flex-direction: column; padding: 24px 20px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 18px; text-align: center; }
+  .paso { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+  .foto { width: 100%; height: 230px; border: 4px dashed rgba(255,255,255,.6); border-radius: 22px;
+          background: rgba(255,255,255,.1) center/cover no-repeat; display: flex; align-items: center;
+          justify-content: center; font-size: 30px; font-weight: 700; cursor: pointer; text-align: center; }
+  .foto.ok { border-style: solid; border-color: #6ee7a8; }
+  .foto.ok span { background: rgba(0,0,0,.6); padding: 8px 16px; border-radius: 12px; font-size: 20px; }
+  input[type=file] { display: none; }
+  input[type=text] { width: 100%; font-size: 36px; padding: 14px 16px; border-radius: 16px; border: 0;
+                     color: #0f3d56; text-align: center; margin-bottom: 8px; }
+  #env { margin-top: auto; width: 100%; font-size: 28px; font-weight: 800; padding: 24px; border: 0;
+         border-radius: 20px; background: #6ee7a8; color: #0f3d56; }
+  #env:disabled { opacity: .4; }
+  .msg { text-align: center; margin: 14px 0; min-height: 24px; font-size: 20px; }
+  .hecho { text-align: center; margin: auto 0; }
+  .hecho div { font-size: 110px; }
+  .hecho h2 { font-size: 32px; }
+  .hecho p { font-size: 20px; }
+</style>
+</head>
+<body>
+<div id="form" style="display:flex;flex-direction:column;flex:1">
+  <h1>Boutique de la Plage</h1>
+  <p class="paso">1. Foto del ticket</p>
+  <label class="foto" id="zona" for="cam"><span id="txt">📷 Hacer foto</span></label>
+  <input type="file" id="cam" accept="image/*" capture="environment">
+  <p class="paso" style="margin-top:24px">2. Importe aparte</p>
+  <input type="text" id="imp" inputmode="decimal" placeholder="0">
+  <div class="msg" id="msg"></div>
+  <button id="env" disabled>3. Enviar</button>
+</div>
+<div class="hecho" id="hecho" style="display:none">
+  <div>✅</div><h2>Enviado</h2><p>Gracias. Ya puedes cerrar.</p>
+</div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwMtbLPx3MKd0IpNol6MpinsoZLbHE9SOOnnhvSN8HX7JgJ3V3gHZJ4suRK-siiKWDlJw/exec';
+const $ = id => document.getElementById(id);
+let imagen = null;
+
+$('cam').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('txt').textContent = 'Un momento…';
+  const img = new Image();
+  img.onload = () => {
+    const max = 1800, k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    imagen = c.toDataURL('image/jpeg', 0.82);
+    $('zona').style.backgroundImage = `url(${imagen})`;
+    $('zona').classList.add('ok');
+    $('txt').textContent = '✓ Foto hecha';
+    $('env').disabled = false;
+  };
+  img.src = URL.createObjectURL(f);
+});
+
+$('env').addEventListener('click', async () => {
+  $('env').disabled = true;
+  $('msg').textContent = 'Enviando…';
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ codigo: 'b', imagen, importe: $('imp').value.trim() }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'error');
+    $('form').style.display = 'none';
+    $('hecho').style.display = 'block';
+  } catch (err) {
+    $('msg').textContent = '⚠️ No se ha enviado. Pulsa otra vez Enviar.';
+    $('env').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
